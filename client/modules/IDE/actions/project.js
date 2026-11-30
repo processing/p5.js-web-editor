@@ -15,6 +15,7 @@ import {
 } from './ide';
 import { clearLocalBackup } from '../utils/localBackup';
 import { clearState, saveState } from '../../../persistState';
+import { setUserTotalSize } from '../../User/actions';
 
 const ROOT_URL = getConfig('API_URL');
 const S3_BUCKET_URL_BASE = getConfig('S3_BUCKET_URL_BASE');
@@ -407,8 +408,11 @@ export function deleteProject(id) {
   return (dispatch, getState) =>
     apiClient
       .delete(`/projects/${id}`)
-      .then(() => {
+      .then((response) => {
         const state = getState();
+        if (typeof response?.data?.totalSize === 'number') {
+          dispatch(setUserTotalSize(response.data.totalSize));
+        }
         if (id === state.project.id) {
           dispatch(resetProject());
           dispatch(setPreviousPath('/'));

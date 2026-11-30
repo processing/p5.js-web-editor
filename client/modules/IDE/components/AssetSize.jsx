@@ -22,7 +22,7 @@ const AssetSize = () => {
   const { t } = useTranslation();
 
   const totalSize = useSelector(
-    (state) => state.user.totalSize || state.assets.totalSize
+    (state) => state.user.totalSize ?? state.assets.totalSize
   );
 
   if (totalSize === undefined) {

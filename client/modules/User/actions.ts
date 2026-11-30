@@ -71,6 +71,13 @@ export function setPreferences(preferences: UserPreferences) {
   };
 }
 
+export function setUserTotalSize(totalSize: number) {
+  return {
+    type: ActionTypes.SET_USER_TOTAL_SIZE,
+    totalSize
+  };
+}
+
 export function validateAndLoginUser(formProps: {
   email: string;
   password: string;

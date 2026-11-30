@@ -5,6 +5,7 @@ import * as ActionTypes from '../../constants';
 export type UserAction = {
   user?: PublicUser;
   cookieConsent?: CookieConsentOptions;
+  totalSize?: number;
   type: any;
 };
 
@@ -64,6 +65,8 @@ export const user = (
       return { ...state, ...action.user };
     case ActionTypes.SET_COOKIE_CONSENT:
       return { ...state, cookieConsent: action.cookieConsent };
+    case ActionTypes.SET_USER_TOTAL_SIZE:
+      return { ...state, totalSize: action.totalSize };
     default:
       return state;
   }

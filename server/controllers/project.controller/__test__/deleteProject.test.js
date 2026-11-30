@@ -6,7 +6,7 @@ import { Request, Response } from 'jest-express';
 import Project from '../../../models/project';
 import { User } from '../../../models/user';
 import deleteProject from '../deleteProject';
-import { deleteObjectsFromS3 } from '../../aws.controller';
+import { deleteObjectsFromS3, updateUserTotalSize } from '../../aws.controller';
 
 jest.mock('../../../models/project');
 jest.mock('../../aws.controller');
@@ -83,5 +83,26 @@ describe('project.controller', () => {
     expect(project.deleteOne).toHaveBeenCalled();
     expect(response.status).toHaveBeenCalledWith(200);
     expect(response.end).toHaveBeenCalled();
+  });
+
+  it('recalculates user totalSize and returns it when available', async () => {
+    const user = new User();
+    const project = new Project();
+    project.user = user;
+    project.files = [];
+    project.deleteOne = jest.fn().mockResolvedValue();
+
+    request.setParams({ project_id: project._id });
+    request.user = { _id: user._id, id: 'user-123' };
+
+    Project.findById.mockResolvedValue(project);
+    deleteObjectsFromS3.mockResolvedValue();
+    updateUserTotalSize.mockResolvedValue(0);
+
+    await deleteProject(request, response);
+
+    expect(updateUserTotalSize).toHaveBeenCalledWith('user-123');
+    expect(response.status).toHaveBeenCalledWith(200);
+    expect(response.json).toHaveBeenCalledWith({ totalSize: 0 });
   });
 });

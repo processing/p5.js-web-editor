@@ -69,22 +69,6 @@ export async function deleteObjectsFromS3(keyList) {
   return objectsToDelete;
 }
 
-export async function deleteObjectFromS3(req, res) {
-  const userId = req.user.id;
-  const { objectKey } = req.query;
-  const fullObjectKey = objectKey.startsWith('pending/')
-    ? objectKey
-    : `${userId}/${objectKey}`;
-
-  try {
-    await deleteObjectsFromS3([fullObjectKey]);
-
-    return res.json({ success: true, message: 'Object deleted successfully.' });
-  } catch (err) {
-    return res.status(500).json({ error: 'Failed to delete object from s3.' });
-  }
-}
-
 export async function listObjectsInS3ForUser(userId) {
   try {
     const [savedData, pendingData] = await Promise.all([
@@ -153,6 +137,44 @@ export async function listObjectsInS3ForUser(userId) {
     }
     console.error('Got an error: ', error);
     throw error;
+  }
+}
+
+export async function updateUserTotalSize(userId) {
+  if (!userId) return null;
+  try {
+    const objects = await listObjectsInS3ForUser(userId);
+    if (objects && typeof objects.totalSize === 'number') {
+      await User.findByIdAndUpdate(userId, {
+        $set: { totalSize: objects.totalSize }
+      });
+      return objects.totalSize;
+    }
+    return null;
+  } catch (error) {
+    console.error('Error updating user totalSize:', error);
+    return null;
+  }
+}
+
+export async function deleteObjectFromS3(req, res) {
+  const userId = req.user?.id || req.user?._id?.toString();
+  const { objectKey } = req.query;
+  const fullObjectKey = objectKey.startsWith('pending/')
+    ? objectKey
+    : `${userId}/${objectKey}`;
+
+  try {
+    await deleteObjectsFromS3([fullObjectKey]);
+    const totalSize = await updateUserTotalSize(userId);
+
+    return res.json({
+      success: true,
+      message: 'Object deleted successfully.',
+      ...(typeof totalSize === 'number' ? { totalSize } : {})
+    });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to delete object from s3.' });
   }
 }
 
@@ -283,6 +305,15 @@ export async function listObjectsInS3ForUserRequestHandler(req, res) {
     }
 
     const objects = await listObjectsInS3ForUser(user.id);
+    if (
+      objects &&
+      typeof objects.totalSize === 'number' &&
+      objects.totalSize !== user.totalSize
+    ) {
+      await User.findByIdAndUpdate(user.id, {
+        $set: { totalSize: objects.totalSize }
+      });
+    }
     res.json(objects);
   } catch (error) {
     console.error('Error listing objects in S3:', error.message);
