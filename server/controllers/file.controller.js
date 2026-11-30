@@ -1,4 +1,3 @@
-import each from 'async/each';
 import mime from 'mime';
 import isBefore from 'date-fns/isBefore';
 import Project from '../models/project';
@@ -7,7 +6,11 @@ import {
   validateFileName
 } from '../domain-objects/Project';
 import { resolvePathToFile } from '../utils/filePath';
-import { deleteObjectsFromS3, getObjectKey } from './aws.controller';
+import {
+  deleteObjectsFromS3,
+  getObjectKey,
+  updateUserTotalSize
+} from './aws.controller';
 
 // Bug -> timestamps don't get created, but it seems like this will
 // be fixed in mongoose soon
@@ -46,9 +49,16 @@ export async function createFile(req, res) {
       select: 'username'
     });
 
+    let totalSize = null;
+    if (req.body.url) {
+      const userId = req.user?.id || req.user?._id?.toString();
+      totalSize = await updateUserTotalSize(userId);
+    }
+
     return res.json({
       updatedFile: newFile,
-      project: populatedProject
+      project: populatedProject,
+      ...(typeof totalSize === 'number' ? { totalSize } : {})
     });
   } catch (err) {
     if (err instanceof FileValidationError) {
@@ -73,32 +83,34 @@ function getAllDescendantIds(files, nodeId) {
   );
 }
 
-function deleteMany(files, ids) {
+async function deleteMany(files, ids) {
   const objectKeys = [];
 
-  each(
-    ids,
-    (id, cb) => {
-      if (files.id(id).url) {
-        if (
-          !process.env.S3_DATE ||
-          (process.env.S3_DATE &&
-            isBefore(
-              new Date(process.env.S3_DATE),
-              new Date(files.id(id).createdAt)
-            ))
-        ) {
-          const objectKey = getObjectKey(files.id(id).url);
-          objectKeys.push(objectKey);
-        }
+  ids.forEach((id) => {
+    const file = files.id(id);
+    if (!file) return;
+    if (file.url) {
+      if (
+        !process.env.S3_DATE ||
+        (process.env.S3_DATE &&
+          isBefore(new Date(process.env.S3_DATE), new Date(file.createdAt)))
+      ) {
+        const objectKey = getObjectKey(file.url);
+        objectKeys.push(objectKey);
       }
-      files.id(id).deleteOne();
-      cb();
-    },
-    (err) => {
-      deleteObjectsFromS3(objectKeys);
     }
-  );
+    file.deleteOne();
+  });
+
+  if (objectKeys.length > 0) {
+    try {
+      await deleteObjectsFromS3(objectKeys);
+    } catch (error) {
+      console.error('Failed to delete files from S3: ', error);
+    }
+  }
+
+  return objectKeys;
 }
 
 function deleteChild(files, parentId, id) {
@@ -111,54 +123,61 @@ function deleteChild(files, parentId, id) {
   });
 }
 
-export function deleteFile(req, res) {
-  Project.findById(req.params.project_id)
-    .then((project) => {
-      if (!project) {
-        return res.status(404).send({
-          success: false,
-          message: 'Project does not exist.'
-        });
-      }
-
-      if (!project.user.equals(req.user._id)) {
-        return res.status(403).send({
-          success: false,
-          message: 'Session does not match owner of project.'
-        });
-      }
-
-      const fileToDelete = project.files.find(
-        (file) => file.id === req.params.file_id
-      );
-
-      if (!fileToDelete) {
-        return res.status(404).send({
-          success: false,
-          message: 'File does not exist in project.'
-        });
-      }
-
-      const idsToDelete = getAllDescendantIds(
-        project.files,
-        req.params.file_id
-      );
-      deleteMany(project.files, [req.params.file_id, ...idsToDelete]);
-
-      project.files = deleteChild(
-        project.files,
-        req.query.parentId,
-        req.params.file_id
-      );
-
-      return project.save().then((savedProject) => {
-        res.json({ project: savedProject });
+export async function deleteFile(req, res) {
+  try {
+    const project = await Project.findById(req.params.project_id);
+    if (!project) {
+      return res.status(404).send({
+        success: false,
+        message: 'Project does not exist.'
       });
-    })
-    .catch((error) => {
-      console.error(error);
-      res.status(500).json({ message: 'Failed to process deletion' });
+    }
+
+    if (!project.user.equals(req.user._id)) {
+      return res.status(403).send({
+        success: false,
+        message: 'Session does not match owner of project.'
+      });
+    }
+
+    const fileToDelete = project.files.find(
+      (file) => file.id === req.params.file_id
+    );
+
+    if (!fileToDelete) {
+      return res.status(404).send({
+        success: false,
+        message: 'File does not exist in project.'
+      });
+    }
+
+    const idsToDelete = getAllDescendantIds(project.files, req.params.file_id);
+    const deletedObjectKeys = await deleteMany(project.files, [
+      req.params.file_id,
+      ...idsToDelete
+    ]);
+
+    project.files = deleteChild(
+      project.files,
+      req.query.parentId,
+      req.params.file_id
+    );
+
+    const savedProject = await project.save();
+    let totalSize = null;
+    if (deletedObjectKeys.length > 0) {
+      const userId = req.user?.id || req.user?._id?.toString();
+      totalSize = await updateUserTotalSize(userId);
+    }
+
+    return res.json({
+      project: savedProject,
+      ...(typeof totalSize === 'number' ? { totalSize } : {})
     });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Failed to process deletion' });
+  }
 }
 
 export function getFileContent(req, res) {

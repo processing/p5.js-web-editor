@@ -1,6 +1,10 @@
 import isBefore from 'date-fns/isBefore';
 import Project from '../../models/project';
-import { deleteObjectsFromS3, getObjectKey } from '../aws.controller';
+import {
+  deleteObjectsFromS3,
+  getObjectKey,
+  updateUserTotalSize
+} from '../aws.controller';
 import createApplicationErrorClass from '../../utils/createApplicationErrorClass';
 
 const ProjectDeletionError = createApplicationErrorClass(
@@ -66,7 +70,13 @@ export default async function deleteProject(req, res) {
 
     await deleteFilesFromS3(project.files);
     await project.deleteOne();
-    res.status(200).end();
+    const userId = req.user?.id || req.user?._id?.toString();
+    const totalSize = await updateUserTotalSize(userId);
+    if (typeof totalSize === 'number') {
+      res.status(200).json({ totalSize });
+    } else {
+      res.status(200).end();
+    }
   } catch (error) {
     if (error.name === 'CastError' && error.kind === 'ObjectId') {
       sendProjectNotFound();

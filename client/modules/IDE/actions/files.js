@@ -10,6 +10,7 @@ import {
 } from './ide';
 import { setProjectSavedTime } from './project';
 import { createError } from './ide';
+import { setUserTotalSize } from '../../User/actions';
 
 export function appendToFilename(filename, string) {
   const dotIndex = filename.lastIndexOf('.');
@@ -66,7 +67,8 @@ export function submitFile(formProps, files, parentId, projectId) {
       .post(`/projects/${projectId}/files`, postParams)
       .then((response) => ({
         file: response.data.updatedFile,
-        updatedAt: response.data.project.updatedAt
+        updatedAt: response.data.project.updatedAt,
+        totalSize: response.data.totalSize
       }));
   }
   const id = objectID().toHexString();
@@ -92,9 +94,12 @@ export function handleCreateFile(formProps, setSelected = true) {
     return new Promise((resolve) => {
       submitFile(formProps, files, parentId, projectId)
         .then((response) => {
-          const { file, updatedAt } = response;
+          const { file, updatedAt, totalSize } = response;
           dispatch(createFile(file, parentId));
           if (updatedAt) dispatch(setProjectSavedTime(updatedAt));
+          if (typeof totalSize === 'number') {
+            dispatch(setUserTotalSize(totalSize));
+          }
           dispatch(closeNewFileModal());
           dispatch(setUnsavedChanges(true));
           if (setSelected) {
@@ -124,7 +129,8 @@ export function submitFolder(formProps, files, parentId, projectId) {
       .post(`/projects/${projectId}/files`, postParams)
       .then((response) => ({
         file: response.data.updatedFile,
-        updatedAt: response.data.project.updatedAt
+        updatedAt: response.data.project.updatedAt,
+        totalSize: response.data.totalSize
       }));
   }
   const id = objectID().toHexString();
@@ -191,15 +197,8 @@ export function deleteFile(id, parentId) {
       apiClient
         .delete(`/projects/${state.project.id}/files/${id}`, deleteConfig)
         .then((response) => {
-          const file = state.files.find((f) => f.id === id);
-          if (file?.url && file.url.includes('/pending/')) {
-            const pendingIndex = file.url.indexOf('/pending/');
-            const objectKey = file.url
-              .substring(pendingIndex + 1)
-              .split('?')[0];
-            apiClient
-              .delete(`/S3/delete?objectKey=${objectKey}`)
-              .catch(() => {});
+          if (typeof response?.data?.totalSize === 'number') {
+            dispatch(setUserTotalSize(response.data.totalSize));
           }
           dispatch(setProjectSavedTime(response.data.project.updatedAt));
           dispatch({

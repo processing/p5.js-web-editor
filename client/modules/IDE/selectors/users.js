@@ -13,7 +13,7 @@ export const getCanUploadMedia = createSelector(
   getAuthenticated,
   getTotalSize,
   (authenticated, totalSize) => {
-    const currentSize = totalSize || 0;
+    const currentSize = totalSize ?? 0;
     if (!authenticated) return false;
     // eventually do the same thing for verified when
     // email verification actually works
@@ -26,7 +26,7 @@ export const getreachedTotalSizeLimit = createSelector(
   getTotalSize,
   getAssetsTotalSize,
   (totalSize, assetsTotalSize) => {
-    const currentSize = totalSize || assetsTotalSize || 0;
+    const currentSize = totalSize ?? assetsTotalSize ?? 0;
     if (currentSize >= limit) return true;
     // if (totalSize > 1000) return true;
     return false;
