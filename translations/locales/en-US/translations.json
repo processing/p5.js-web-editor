@@ -251,6 +251,8 @@
     "AddonOnARIA": "on",
     "AddonOffARIA": "off",
     "SoundReference": "View the reference for p5.sound compatible with p5.js {{version}}",
+    "WebGPUAddon": "p5.webgpu.js Add-on Library (Experimental)",
+    "WebGPUReference": "Learn how to use WebGPU mode",
     "CopyToClipboardSuccess": "Copied to clipboard!",
     "CopyToClipboardFailure": "We weren't able to copy the text, try selecting it and copying it manually."
   },
