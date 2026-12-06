@@ -586,6 +586,10 @@
     "ToggleCollectionOptionsARIA": "Toggle Open/Close collection options",
     "AddSketch": "Add sketch",
     "Delete": "Delete",
+    "DeleteModalTitle": "Delete collection",
+    "DeleteModalMessage": "You are about to delete the collection \"{{name}}\". This action cannot be undone.",
+    "DeleteModalCancel": "Cancel",
+    "DeleteModalCloseARIA": "Close delete collection dialog",
     "Rename": "Rename"
   },
   "Overlay": {
