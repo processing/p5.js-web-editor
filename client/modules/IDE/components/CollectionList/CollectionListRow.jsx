@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import React, { useState, useRef } from 'react';
+import ReactDOM from 'react-dom';
 import { connect } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { bindActionCreators } from 'redux';
@@ -13,6 +14,7 @@ import * as IdeActions from '../../actions/ide';
 import * as ToastActions from '../../actions/toast';
 import { formatDateToString } from '../../../../utils/formatDate';
 import { remSize, prop } from '../../../../theme';
+import Modal from '../Modal';
 
 const SketchsTableRow = styled.tr`
   &&& {
@@ -98,6 +100,8 @@ const formatDateCell = (date, mobile = false) =>
 const CollectionListRowBase = (props) => {
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const renameInput = useRef(null);
 
   const closeAll = () => {
@@ -120,16 +124,52 @@ const CollectionListRowBase = (props) => {
 
   const handleCollectionDelete = () => {
     closeAll();
-    if (
-      window.confirm(
-        props.t('Common.DeleteConfirmation', {
-          name: props.collection.name
-        })
-      )
-    ) {
-      props.deleteCollection(props.collection.id);
-    }
+    setDeleteOpen(true);
   };
+
+  const handleDeleteConfirm = () => {
+    setDeleting(true);
+    props.deleteCollection(props.collection.id);
+    setDeleteOpen(false);
+    setDeleting(false);
+  };
+
+  const renderDeleteModal = () =>
+    deleteOpen &&
+    ReactDOM.createPortal(
+      <Modal
+        title={props.t('CollectionListRow.DeleteModalTitle')}
+        closeAriaLabel={props.t('CollectionListRow.DeleteModalCloseARIA')}
+        onClose={() => setDeleteOpen(false)}
+      >
+        <div role="dialog" aria-modal="true">
+          <p>
+            {props.t('CollectionListRow.DeleteModalMessage', {
+              name: props.collection.name
+            })}
+          </p>
+          <button
+            type="button"
+            className="modal__button"
+            disabled={deleting}
+            // eslint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
+            onClick={() => setDeleteOpen(false)}
+          >
+            {props.t('CollectionListRow.DeleteModalCancel')}
+          </button>
+          <button
+            type="button"
+            className="modal__button"
+            disabled={deleting}
+            onClick={handleDeleteConfirm}
+          >
+            {props.t('CollectionListRow.Delete')}
+          </button>
+        </div>
+      </Modal>,
+      document.body
+    );
 
   const handleRenameOpen = () => {
     closeAll();
@@ -214,6 +254,7 @@ const CollectionListRowBase = (props) => {
 
   return (
     <SketchsTableRow key={collection.id}>
+      {renderDeleteModal()}
       <th scope="row">
         <SketchesTableName>{renderCollectionName()}</SketchesTableName>
       </th>
