@@ -1,4 +1,4 @@
-import files from './files';
+import files, { initialState } from './files';
 import * as ActionTypes from '../../../constants';
 
 // Helper to build test state without dispatching actions
@@ -184,6 +184,34 @@ describe('files reducer', () => {
       // Parent should be updated
       const root = newState.find((f) => f.id === 'root');
       expect(root.children).not.toContain('docs');
+    });
+  });
+
+  describe('initialState with ?webgpu=on', () => {
+    const getFile = (state, name) => state.find((f) => f.name === name);
+
+    afterEach(() => {
+      window.history.pushState({}, '', '/');
+    });
+
+    it('loads the add-on and the async starter sketch', () => {
+      window.history.pushState({}, '', '/?webgpu=on');
+      const state = initialState();
+
+      expect(getFile(state, 'index.html').content).toContain('p5.webgpu.js');
+      expect(getFile(state, 'sketch.js').content).toContain(
+        'await createCanvas(400, 400, WEBGPU)'
+      );
+    });
+
+    it('is ignored for versions without the add-on', () => {
+      window.history.pushState({}, '', '/?webgpu=on&version=2.1.2');
+      const state = initialState();
+
+      expect(getFile(state, 'index.html').content).not.toContain(
+        'p5.webgpu.js'
+      );
+      expect(getFile(state, 'sketch.js').content).not.toContain('WEBGPU');
     });
   });
 });
