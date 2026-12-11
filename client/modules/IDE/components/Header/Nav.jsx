@@ -33,25 +33,30 @@ import packageData from '../../../../../package.json';
 import MobileNav from './MobileNav';
 import useIsMobile from '../../hooks/useIsMobile';
 
+import DuplicatingLoader from './DuplicatingLoader';
+
 const Nav = ({ layout }) => {
   const isMobile = useIsMobile();
 
-  return isMobile ? (
-    <MobileNav />
-  ) : (
+  return (
     <>
-      <header className="nav__header">
-        <div className="nav__item-logo">
-          <Logo />
-        </div>
+      <DuplicatingLoader />
+      {isMobile ? (
+        <MobileNav />
+      ) : (
+        <header className="nav__header">
+          <div className="nav__item-logo">
+            <Logo />
+          </div>
 
-        <nav className="nav">
-          <Menubar>
-            <LeftLayout layout={layout} />
-            <UserMenu />
-          </Menubar>
-        </nav>
-      </header>
+          <nav className="nav">
+            <Menubar>
+              <LeftLayout layout={layout} />
+              <UserMenu />
+            </Menubar>
+          </nav>
+        </header>
+      )}
     </>
   );
 };
@@ -198,7 +203,9 @@ const ProjectMenu = () => {
         </MenubarItem>
         <MenubarItem
           id="file-duplicate"
-          isDisabled={!user.authenticated || isUnsaved}
+          isDisabled={
+            !user.authenticated || isUnsaved || project?.isDuplicating
+          }
           tooltipContent={
             !user.authenticated
               ? t('Nav.File.DuplicateTooltipUnauthenticated')

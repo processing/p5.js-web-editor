@@ -290,8 +290,26 @@ function generateNewIdsForChildren(file, files) {
   file.children = newChildren; // eslint-disable-line
 }
 
+export function startDuplicatingProject() {
+  return {
+    type: ActionTypes.START_DUPLICATING_PROJECT
+  };
+}
+
+export function endDuplicatingProject() {
+  return {
+    type: ActionTypes.END_DUPLICATING_PROJECT
+  };
+}
+
 export function cloneProject(project) {
   return (dispatch, getState) => {
+    // ignore the click if a duplicate is already running
+    if (getState().project.isDuplicating) {
+      return;
+    }
+    dispatch(startDuplicatingProject());
+
     dispatch(setUnsavedChanges(false));
     const state = getState();
     const files = project ? project.files : state.files;
@@ -336,6 +354,7 @@ export function cloneProject(project) {
           copiedAssetKeys.forEach((key) => {
             apiClient.delete(`/S3/delete?objectKey=${key}`).catch(() => {});
           });
+          dispatch(endDuplicatingProject());
           dispatch({
             type: ActionTypes.PROJECT_SAVE_FAIL,
             error: err?.response?.data
@@ -353,11 +372,13 @@ export function cloneProject(project) {
               `/${response.data.user.username}/sketches/${response.data.id}`
             );
             dispatch(setNewProject(response.data));
+            dispatch(endDuplicatingProject());
           })
           .catch((error) => {
             copiedAssetKeys.forEach((key) => {
               apiClient.delete(`/S3/delete?objectKey=${key}`).catch(() => {});
             });
+            dispatch(endDuplicatingProject());
             dispatch({
               type: ActionTypes.PROJECT_SAVE_FAIL,
               error: error?.response?.data
