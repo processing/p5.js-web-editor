@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { Trans } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
+import { Button, ButtonKinds } from '../../../common/Button';
 import { CrossIcon } from '../../../common/icons';
 
 /**
@@ -24,19 +25,30 @@ import { CrossIcon } from '../../../common/icons';
 
 const Banner = ({ onClose }) => {
   // URL can be updated depending on the opportunity or announcement.
-  const bannerURL = 'https://p5js.org/tutorials/v2_transition';
+  const bannerURL =
+    'https://www.every.org/processing-foundation/f/processing-foundation' +
+    '?utm_source=p5-website&utm_medium=banner&utm_campaign=press-play-2026';
 
-  // currently holds donation copy, will switch back when temp maintenance is done
-  const bannerCopy = (
-    <>
-      <Trans i18nKey="Banner.Copy" components={{ bold: <strong /> }} />
-    </>
-  );
+  const { t } = useTranslation();
 
   return (
     <div className="banner">
-      <a href={bannerURL}>{bannerCopy}</a>
-      <button className="banner-close-button" onClick={onClose}>
+      <div className="banner__text">
+        <h2 className="banner__title">{t('Banner.Title')}</h2>
+        <p className="banner__body">{t('Banner.Body')}</p>
+      </div>
+      <Button
+        className="banner__cta"
+        kind={ButtonKinds.SECONDARY}
+        href={bannerURL}
+      >
+        {t('Banner.CTA')}
+      </Button>
+      <button
+        className="banner-close-button"
+        onClick={onClose}
+        aria-label={t('Banner.Close', { defaultValue: 'Close' })}
+      >
         <CrossIcon icon={{ default: '#000', hover: '#333' }} />
       </button>
     </div>
