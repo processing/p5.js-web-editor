@@ -9,6 +9,7 @@ const initialState = () => {
     name: generatedName,
     updatedAt: '',
     isSaving: false,
+    isDuplicating: false,
     visibility: 'Public'
   };
 };
@@ -52,6 +53,10 @@ const project = (state, action) => {
       return Object.assign({}, state, { isSaving: true });
     case ActionTypes.END_SAVING_PROJECT:
       return Object.assign({}, state, { isSaving: false });
+    case ActionTypes.START_DUPLICATING_PROJECT:
+      return Object.assign({}, state, { isDuplicating: true });
+    case ActionTypes.END_DUPLICATING_PROJECT:
+      return Object.assign({}, state, { isDuplicating: false });
     default:
       return state;
   }
