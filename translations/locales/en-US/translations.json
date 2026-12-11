@@ -57,7 +57,9 @@
     }
   },
   "Banner": {
-    "Copy": "<bold>p5.js v2 is now the default</bold>. If you teach with p5, check out this essential guide!"
+    "Title": "p5.js is built by you",
+    "Body": "p5.js is free, open-source, and supported by a nonprofit. For 14 years, it has empowered creators around the world to express themselves with code - including you. When you give by December 31, your donation will have 3X the impact. Will you build the next generation of creative tools with us today?",
+    "CTA": "DONATE NOW"
   },
   "CodemirrorFindAndReplace": {
     "ToggleReplace": "Toggle Replace",
