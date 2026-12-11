@@ -141,7 +141,7 @@
     "@storybook/addon-mdx-gfm": "^7.6.8",
     "@storybook/blocks": "^7.6.8",
     "@storybook/react": "^7.6.8",
-    "@storybook/react-webpack5": "^7.6.8",
+    "@storybook/react-webpack5": "^11.0.5",
     "@storybook/testing-library": "^0.2.2",
     "@svgr/webpack": "^6.2.1",
     "@testing-library/jest-dom": "^5.15.0",
@@ -331,7 +331,7 @@
     "url": "^0.11.0",
     "uuid": "^8.3.2",
     "webpack": "^5.94.0",
-    "webpack-dev-middleware": "^5.3.4",
+    "webpack-dev-middleware": "^8.8.0",
     "xhr": "^2.6.0"
   }
 }
