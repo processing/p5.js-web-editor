@@ -5,11 +5,23 @@ import {
   p5PreloadAddonURL,
   p5ShapesAddonURL,
   p5DataAddonURL,
+  p5WebGPUAddonURLTemplate,
   p5URLTemplate
 } from '../../common/p5URLs';
 
 export const defaultSketch = `function setup() {
   createCanvas(400, 400);
+  // Help blind or low-vision users understand your sketch
+  describe("A 400 by 400 pixel gray canvas.");
+}
+
+function draw() {
+  background(220);
+}`;
+
+// WebGPU mode creates its canvas asynchronously, so it has to be awaited
+export const defaultWebGPUSketch = `async function setup() {
+  await createCanvas(400, 400, WEBGPU);
   // Help blind or low-vision users understand your sketch
   describe("A 400 by 400 pixel gray canvas.");
 }
@@ -25,9 +37,11 @@ export function defaultHTML({
   sound = true,
   preload = false,
   shapes = false,
-  data = false
+  data = false,
+  webgpu = false
 } = {}) {
   const p5URL = p5URLTemplate.replace('$VERSION', version);
+  const webgpuURL = p5WebGPUAddonURLTemplate.replace('$VERSION', version);
 
   const soundURL =
     majorVersion(version) === '2'
@@ -39,7 +53,8 @@ export function defaultHTML({
     sound ? `<script src="${soundURL}"></script>` : '',
     preload ? `<script src="${p5PreloadAddonURL}"></script>` : '',
     shapes ? `<script src="${p5ShapesAddonURL}"></script>` : '',
-    data ? `<script src="${p5DataAddonURL}"></script>` : ''
+    data ? `<script src="${p5DataAddonURL}"></script>` : '',
+    webgpu ? `<script src="${webgpuURL}"></script>` : ''
   ].join('\n    ');
 
   return `<!DOCTYPE html>

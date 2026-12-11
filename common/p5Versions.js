@@ -157,3 +157,14 @@ export const p5Versions = [
   '0.2.2',
   '0.2.1'
 ];
+
+/**
+ * Whether a p5.js version has the WebGPU add-on, which was first
+ * published with p5.js 2.2.0.
+ * @param {string} version
+ * @returns {boolean}
+ */
+export const supportsWebGPUAddon = (version) => {
+  const [major, minor] = version.split('.').map(Number);
+  return major > 2 || (major === 2 && minor >= 2);
+};

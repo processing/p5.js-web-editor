@@ -20,13 +20,14 @@ describe('parseUrlParams', () => {
         sound: true,
         preload: false,
         shapes: false,
-        data: false
+        data: false,
+        webgpu: false
       });
     });
 
     test('falls back to defaults for unsupported inputs', () => {
       const url =
-        'https://example.com?version=A&sound=A&preload=A&shapes=A&data=A';
+        'https://example.com?version=A&sound=A&preload=A&shapes=A&data=A&webgpu=A';
       const result = parseUrlParams(url);
 
       expect(result).toEqual({
@@ -34,7 +35,8 @@ describe('parseUrlParams', () => {
         sound: true,
         preload: false,
         shapes: false,
-        data: false
+        data: false,
+        webgpu: false
       });
     });
   });
@@ -97,30 +99,37 @@ describe('parseUrlParams', () => {
   });
 
   describe('boolean param parsing', () => {
-    test('parses boolean-like params for sound/preload/shapes/data (true variants)', () => {
+    test('parses boolean-like params for sound/preload/shapes/data/webgpu (true variants)', () => {
       const trueVariants = ['on', 'true', '1', 'ON', 'True'];
 
       trueVariants.forEach((v) => {
-        const url = `https://example.com?sound=${v}&preload=${v}&shapes=${v}&data=${v}`;
+        const url = `https://example.com?sound=${v}&preload=${v}&shapes=${v}&data=${v}&webgpu=${v}`;
         const result = parseUrlParams(url);
         expect(result.sound).toBe(true);
         expect(result.preload).toBe(true);
         expect(result.shapes).toBe(true);
         expect(result.data).toBe(true);
+        expect(result.webgpu).toBe(true);
       });
     });
 
-    test('parses boolean-like params for sound/preload/shapes/data (false variants)', () => {
+    test('parses boolean-like params for sound/preload/shapes/data/webgpu (false variants)', () => {
       const falseVariants = ['off', 'false', '0', 'OFF', 'False'];
 
       falseVariants.forEach((v) => {
-        const url = `https://example.com?sound=${v}&preload=${v}&shapes=${v}&data=${v}`;
+        const url = `https://example.com?sound=${v}&preload=${v}&shapes=${v}&data=${v}&webgpu=${v}`;
         const result = parseUrlParams(url);
         expect(result.sound).toBe(false);
         expect(result.preload).toBe(false);
         expect(result.shapes).toBe(false);
         expect(result.data).toBe(false);
+        expect(result.webgpu).toBe(false);
       });
+    });
+
+    test('ignores webgpu for versions without the add-on', () => {
+      const url = 'https://example.com?webgpu=on&version=2.1.2';
+      expect(parseUrlParams(url).webgpu).toBe(false);
     });
   });
 });

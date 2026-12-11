@@ -2,6 +2,7 @@ import objectID from 'bson-objectid';
 import * as ActionTypes from '../../../constants';
 import {
   defaultSketch,
+  defaultWebGPUSketch,
   defaultCSS,
   defaultHTML
 } from '../../../../server/domain-objects/createDefaultFiles';
@@ -24,7 +25,7 @@ export const initialState = () => {
     },
     {
       name: 'sketch.js',
-      content: defaultSketch,
+      content: params.webgpu ? defaultWebGPUSketch : defaultSketch,
       id: a,
       _id: a,
       isSelectedFile: true,
