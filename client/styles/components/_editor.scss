@@ -152,7 +152,20 @@
       top: 0px;
       box-shadow: 0 12px 12px 0 getThemifyVariable('shadow-color');
       padding-bottom: 0px;
+
+      .cm-search-content {
+        min-width: #{math.div(380, $base-font-size)}rem;
+      }
     }
+  }
+
+  .cm-search-toggle-replace {
+    align-self: flex-start;
+    height: #{math.div(32, $base-font-size)}rem;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .cm-search-content {
