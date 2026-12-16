@@ -274,7 +274,7 @@
     "final-form": "^4.20.2",
     "friendly-words": "^1.2.1",
     "history": "^4.10.1",
-    "htmlhint": "^0.15.2",
+    "htmlhint": "^1.9.2",
     "i18next": "^19.9.2",
     "i18next-http-backend": "^1.2.6",
     "is-url": "^1.2.4",
