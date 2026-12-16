@@ -52,7 +52,13 @@ export async function dropzoneAcceptCallback(userId, file, done, dispatch) {
       file.postData = response.data;
       done();
     } catch (error) {
-      if (error?.response?.status === 403) {
+      const serverMessage =
+        error?.response?.data?.message ||
+        error?.response?.data?.responseText?.message;
+      if (
+        error?.response?.status === 403 &&
+        (!serverMessage || /maximum size of assets/.test(serverMessage))
+      ) {
         if (dispatch) {
           dispatch(showErrorModal('uploadLimit'));
         }
@@ -60,7 +66,7 @@ export async function dropzoneAcceptCallback(userId, file, done, dispatch) {
         return;
       }
       done(
-        error?.response?.data?.responseText?.message ||
+        serverMessage ||
           error?.message ||
           'Error: Reached upload limit.'
       );
