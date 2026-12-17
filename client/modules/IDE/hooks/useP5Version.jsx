@@ -2,13 +2,18 @@
 import React, { useContext, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
-import { currentP5Version, p5Versions } from '../../../../common/p5Versions';
+import {
+  currentP5Version,
+  p5Versions,
+  supportsWebGPUAddon
+} from '../../../../common/p5Versions';
 import {
   p5SoundURLOldTemplate,
   p5SoundURL,
   p5PreloadAddonURL,
   p5ShapesAddonURL,
   p5DataAddonURL,
+  p5WebGPUAddonURLTemplate,
   p5URLTemplate
 } from '../../../../common/p5URLs';
 
@@ -110,6 +115,28 @@ export function P5VersionProvider(props) {
         return serializeResult();
       };
 
+      const p5WebGPUAddonNode = [
+        ...dom.documentElement.querySelectorAll('script')
+      ].find((s) =>
+        [
+          /^https?:\/\/cdnjs.cloudflare.com\/ajax\/libs\/p5.js\/(.+)\/p5\.webgpu(?:\.min)?\.js$/,
+          /^https?:\/\/cdn.jsdelivr.net\/npm\/p5@(.+)\/lib\/p5\.webgpu(?:\.min)?\.js$/
+        ].some((regex) => regex.exec(s.getAttribute('src') || ''))
+      );
+      const setP5WebGPUAddon = function (enabled) {
+        if (!enabled && p5WebGPUAddonNode) {
+          p5WebGPUAddonNode.parentNode.removeChild(p5WebGPUAddonNode);
+        } else if (enabled && !p5WebGPUAddonNode) {
+          const newNode = document.createElement('script');
+          newNode.setAttribute(
+            'src',
+            p5WebGPUAddonURLTemplate.replace('$VERSION', version)
+          );
+          scriptNode.parentNode.insertBefore(newNode, scriptNode.nextSibling);
+        }
+        return serializeResult();
+      };
+
       const replaceVersion = function (newVersion) {
         const file = minified ? 'p5.min.js' : 'p5.js';
         scriptNode.setAttribute(
@@ -129,6 +156,18 @@ export function P5VersionProvider(props) {
                 ? p5SoundURL
                 : p5SoundURLOldTemplate.replace('$VERSION', newVersion)
             );
+          }
+        }
+
+        if (p5WebGPUAddonNode) {
+          if (supportsWebGPUAddon(newVersion)) {
+            // The add-on is released with p5.js, so keep their versions in sync
+            p5WebGPUAddonNode.setAttribute(
+              'src',
+              p5WebGPUAddonURLTemplate.replace('$VERSION', newVersion)
+            );
+          } else {
+            p5WebGPUAddonNode.parentNode.removeChild(p5WebGPUAddonNode);
           }
         }
 
@@ -186,6 +225,9 @@ export function P5VersionProvider(props) {
         setP5Sound,
         setP5SoundURL,
         p5SoundURL: p5SoundNode?.getAttribute('src'),
+        p5WebGPUAddon: !!p5WebGPUAddonNode,
+        setP5WebGPUAddon,
+        isWebGPUSupported: supportsWebGPUAddon(version),
         p5PreloadAddon: !!p5PreloadAddonNode,
         setP5PreloadAddon,
         p5ShapesAddon: !!p5ShapesAddonNode,
