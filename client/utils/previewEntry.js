@@ -11,7 +11,7 @@ const editor = window.parent.parent;
 const { editorOrigin } = window;
 const htmlOffset = 12;
 window.addEventListener(
-  'mousedown',
+  'pointerdown',
   () => {
     window.frameElement?.focus();
   },
