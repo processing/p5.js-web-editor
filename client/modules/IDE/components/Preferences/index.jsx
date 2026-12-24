@@ -685,6 +685,64 @@ export default function Preferences() {
                   </legend>
                 </fieldset>
               </div>
+              {versionInfo.isWebGPUSupported && (
+                <div className="preference">
+                  <h4 className="preference__title">
+                    {t('Preferences.WebGPUAddon')}
+                  </h4>
+                  <fieldset className="preference__options">
+                    <input
+                      type="radio"
+                      onChange={() =>
+                        updateHTML(versionInfo.setP5WebGPUAddon(true))
+                      }
+                      aria-label={`${t('Preferences.WebGPUAddon')} ${t(
+                        'Preferences.AddonOnARIA'
+                      )}`}
+                      name="webgpuaddon"
+                      id="webgpuaddon-on"
+                      className="preference__radio-button"
+                      value="On"
+                      checked={versionInfo.p5WebGPUAddon}
+                    />
+                    <label
+                      htmlFor="webgpuaddon-on"
+                      className="preference__option"
+                    >
+                      {t('Preferences.On')}
+                    </label>
+                    <input
+                      type="radio"
+                      onChange={() =>
+                        updateHTML(versionInfo.setP5WebGPUAddon(false))
+                      }
+                      aria-label={`${t('Preferences.WebGPUAddon')} ${t(
+                        'Preferences.AddonOffARIA'
+                      )}`}
+                      name="webgpuaddon"
+                      id="webgpuaddon-off"
+                      className="preference__radio-button"
+                      value="Off"
+                      checked={!versionInfo.p5WebGPUAddon}
+                    />
+                    <label
+                      htmlFor="webgpuaddon-off"
+                      className="preference__option"
+                    >
+                      {t('Preferences.Off')}
+                    </label>
+                    <legend className="preference__warning">
+                      <a
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        href="https://p5js.org/contribute/webgpu/"
+                      >
+                        {t('Preferences.WebGPUReference')}
+                      </a>
+                    </legend>
+                  </fieldset>
+                </div>
+              )}
               <div className="preference">
                 <h4 className="preference__title">
                   {t('Preferences.PreloadAddon')}

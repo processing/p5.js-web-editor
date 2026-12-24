@@ -1,4 +1,8 @@
-import { p5Versions, currentP5Version } from '../../common/p5Versions';
+import {
+  p5Versions,
+  currentP5Version,
+  supportsWebGPUAddon
+} from '../../common/p5Versions';
 
 export interface ParsedUrlParams {
   version: string;
@@ -6,13 +10,15 @@ export interface ParsedUrlParams {
   preload: boolean;
   shapes: boolean;
   data: boolean;
+  webgpu: boolean;
 }
 
 const DEFAULTS = {
   sound: true,
   preload: false,
   shapes: false,
-  data: false
+  data: false,
+  webgpu: false
 };
 
 function getVersionString(
@@ -94,11 +100,16 @@ export function parseUrlParams(url: string): ParsedUrlParams {
     new URL(url, 'https://dummy.origin').search
   );
 
+  const version = validateVersion(params.get('version'));
+
   return {
-    version: validateVersion(params.get('version')),
+    version,
     sound: validateBool(params.get('sound'), DEFAULTS.sound),
     preload: validateBool(params.get('preload'), DEFAULTS.preload),
     shapes: validateBool(params.get('shapes'), DEFAULTS.shapes),
-    data: validateBool(params.get('data'), DEFAULTS.data)
+    data: validateBool(params.get('data'), DEFAULTS.data),
+    webgpu:
+      validateBool(params.get('webgpu'), DEFAULTS.webgpu) &&
+      supportsWebGPUAddon(version)
   };
 }

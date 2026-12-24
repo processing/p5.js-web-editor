@@ -6,6 +6,7 @@ import * as PreferencesActions from '../../actions/preferences';
 import { initialState as filesInitialState } from '../../reducers/files';
 import { P5VersionProvider } from '../../hooks/useP5Version';
 import { NO_PROTECT_REGEX } from '../../utils/loopProtection';
+import { currentP5Version } from '../../../../../common/p5Versions';
 
 describe('<Preferences />', () => {
   // For backwards compatibility, spy on each action creator to see when it was dispatched.
@@ -851,6 +852,108 @@ describe('<Preferences />', () => {
         expect(textOutputCheckbox.checked).toBe(false);
         expect(gridOutputCheckbox.checked).toBe(false);
       });
+    });
+  });
+
+  describe('webgpu add-on toggle', () => {
+    const p5URL = (version) =>
+      `https://cdn.jsdelivr.net/npm/p5@${version}/lib/p5.js`;
+    const webgpuURL = (version) =>
+      `https://cdn.jsdelivr.net/npm/p5@${version}/lib/p5.webgpu.js`;
+
+    const indexWith = (...urls) => `<!DOCTYPE html>
+<html>
+  <head>
+    ${urls.map((url) => `<script src="${url}"></script>`).join('\n')}
+  </head>
+  <body>
+    <script src="sketch.js"></script>
+  </body>
+</html>`;
+
+    const renderLibraryTab = (indexContent) =>
+      subject({ tabIndex: 2 }, indexContent);
+
+    const getScripts = (store) => {
+      const indexFile = store
+        .getState()
+        .files.find((f) => f.fileType === 'file' && f.name === 'index.html');
+      const dom = new DOMParser().parseFromString(
+        indexFile.content,
+        'text/html'
+      );
+      return [...dom.querySelectorAll('script')].map((s) =>
+        s.getAttribute('src')
+      );
+    };
+
+    const changeVersion = (version) => {
+      act(() => {
+        fireEvent.click(
+          screen.getByRole('button', { name: /select p5\.js version/i })
+        );
+      });
+      act(() => {
+        fireEvent.click(screen.getByRole('button', { name: version }));
+      });
+    };
+
+    it('is hidden for versions without the add-on', () => {
+      renderLibraryTab(indexWith(p5URL('2.1.2')));
+
+      expect(
+        screen.queryByRole('radio', { name: /webgpu.* on$/i })
+      ).not.toBeInTheDocument();
+    });
+
+    it('adds the add-on right after p5.js when turned on', () => {
+      const { store } = renderLibraryTab(indexWith(p5URL('2.2.0')));
+
+      act(() => {
+        fireEvent.click(screen.getByRole('radio', { name: /webgpu.* on$/i }));
+      });
+
+      expect(getScripts(store)).toEqual([
+        p5URL('2.2.0'),
+        webgpuURL('2.2.0'),
+        'sketch.js'
+      ]);
+    });
+
+    it('removes the add-on when turned off', () => {
+      const { store } = renderLibraryTab(
+        indexWith(p5URL('2.2.0'), webgpuURL('2.2.0'))
+      );
+
+      act(() => {
+        fireEvent.click(screen.getByRole('radio', { name: /webgpu.* off$/i }));
+      });
+
+      expect(getScripts(store)).toEqual([p5URL('2.2.0'), 'sketch.js']);
+    });
+
+    it('keeps the add-on version in sync with p5.js', () => {
+      const { store } = renderLibraryTab(
+        indexWith(p5URL(currentP5Version), webgpuURL(currentP5Version))
+      );
+
+      changeVersion('2.2.0');
+
+      expect(getScripts(store)).toEqual([
+        p5URL('2.2.0'),
+        webgpuURL('2.2.0'),
+        'sketch.js'
+      ]);
+    });
+
+    it('removes the add-on when switching to a version without it', () => {
+      const { store } = renderLibraryTab(
+        indexWith(p5URL(currentP5Version), webgpuURL(currentP5Version))
+      );
+
+      changeVersion('2.1.2');
+
+      expect(getScripts(store)).toEqual([p5URL('2.1.2'), 'sketch.js']);
     });
   });
 });
