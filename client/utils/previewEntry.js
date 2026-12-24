@@ -10,6 +10,13 @@ import { evaluateExpression } from './evaluateExpression';
 const editor = window.parent.parent;
 const { editorOrigin } = window;
 const htmlOffset = 12;
+window.addEventListener(
+  'pointerdown',
+  () => {
+    window.frameElement?.focus();
+  },
+  true
+);
 window.objectUrls[window.location.href] = '/index.html';
 const blobPath = window.location.href.split('/').pop();
 window.objectPaths[blobPath] = 'index.html';
