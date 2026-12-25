@@ -61,8 +61,10 @@ export const Overlay = ({
     >
       <div className="overlay__content">
         <section
-          role="main"
+          role="dialog"
+          aria-modal="true"
           aria-label={ariaLabel}
+          tabIndex={-1}
           ref={ref}
           className="overlay__body"
         >

@@ -25,6 +25,7 @@ describe('useModalClose', () => {
           style={{ border: '1px solid black' }}
         >
           Modal content
+          <input data-testid="modal-input" type="text" />
         </div>
       </div>
     );
@@ -61,5 +62,31 @@ describe('useModalClose', () => {
     mountComponent();
 
     expect(useKeyDownHandlers).toHaveBeenCalledWith({ escape: onClose });
+  });
+
+  it('does not re-focus the modal when onClose changes', () => {
+    const { getByTestId, rerender } = mountComponent();
+    const input = getByTestId('modal-input');
+    input.focus();
+    expect(document.activeElement).toBe(input);
+
+    rerender(<TestModal handleClose={jest.fn()} />);
+
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('restores focus to the previously focused element on unmount', () => {
+    const trigger = document.createElement('button');
+    document.body.appendChild(trigger);
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    const { getByTestId, unmount } = mountComponent();
+    expect(document.activeElement).toBe(getByTestId('modal'));
+
+    unmount();
+    expect(document.activeElement).toBe(trigger);
+
+    document.body.removeChild(trigger);
   });
 });

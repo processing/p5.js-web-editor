@@ -43,8 +43,17 @@ export function useModalClose<T extends HTMLElement = HTMLElement>(
   })();
 
   useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
     modalRef.current?.focus();
 
+    return () => {
+      if (previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     function handleClick(e: MouseEvent) {
       // ignore clicks on the component itself
       if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
