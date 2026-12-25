@@ -3,8 +3,9 @@
   "compilerOptions": {
     "target": "ES6",
     "module": "ESNext",
+    "moduleResolution": "bundler",
     "lib": ["DOM", "ESNext"],
-    "jsx": "react",
+    "jsx": "react"
   },
   "include": ["./**/*"],
   "exclude": ["../node_modules", "../server"]
