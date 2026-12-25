@@ -318,13 +318,13 @@ export function MenubarSubmenu({
 
     if (isDisabled) return;
 
-    activeItemNode.click();
-
-    toggleMenuOpen(id);
-
     if (buttonRef.current) {
       buttonRef.current.focus();
     }
+
+    activeItemNode.click();
+
+    toggleMenuOpen(id);
   }, [submenuActiveIndex, submenuItems, buttonRef]);
 
   const close = useCallback(() => {

@@ -152,4 +152,57 @@ describe('Menubar', () => {
     fireEvent.click(fileMenu);
     expect(fileMenu).toHaveAttribute('aria-expanded', 'true');
   });
+
+  it('keeps focus on an element focused by an activated item', () => {
+    const dialog = document.createElement('div');
+    dialog.tabIndex = -1;
+    document.body.appendChild(dialog);
+
+    const handleOpenDialog = jest.fn(() => {
+      dialog.focus();
+    });
+    const handleSimpleAction = jest.fn();
+
+    render(
+      <Menubar>
+        <MenubarSubmenu id="help" title="Help">
+          <MenubarItem
+            id="help-shortcuts"
+            title="Shortcuts"
+            onClick={handleOpenDialog}
+          >
+            Shortcuts
+          </MenubarItem>
+          <MenubarItem
+            id="help-about"
+            title="About"
+            onClick={handleSimpleAction}
+          >
+            About
+          </MenubarItem>
+        </MenubarSubmenu>
+      </Menubar>
+    );
+
+    const helpTrigger = screen.getByRole('menuitem', { name: 'Help' });
+    const shortcutsItem = screen.getByRole('menuitem', { name: 'Shortcuts' });
+    const aboutItem = screen.getByRole('menuitem', { name: 'About' });
+
+    fireEvent.keyDown(helpTrigger, { key: 'Enter' });
+    expect(shortcutsItem).toHaveFocus();
+
+    fireEvent.keyDown(shortcutsItem, { key: 'Enter' });
+    expect(handleOpenDialog).toHaveBeenCalled();
+    expect(dialog).toHaveFocus();
+
+    fireEvent.keyDown(helpTrigger, { key: 'Enter' });
+    fireEvent.keyDown(shortcutsItem, { key: 'ArrowDown' });
+    expect(aboutItem).toHaveFocus();
+
+    fireEvent.keyDown(aboutItem, { key: 'Enter' });
+    expect(handleSimpleAction).toHaveBeenCalled();
+    expect(helpTrigger).toHaveFocus();
+
+    document.body.removeChild(dialog);
+  });
 });
