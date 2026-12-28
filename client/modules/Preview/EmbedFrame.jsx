@@ -15,10 +15,22 @@ import {
 import { getAllScriptOffsets } from '../../utils/consoleUtils';
 import { registerFrame } from '../../utils/dispatcher';
 import { createBlobUrl } from './filesReducer';
+import { createBlobUrlBatch } from './blobUrlBatch';
 import resolvePathsForElementsWithAttribute from '../../../server/utils/resolveUtils';
 
 let objectUrls = {};
 let objectPaths = {};
+
+function revokeBlobUrls(urls) {
+  urls.forEach((url) => blobUtil.revokeObjectURL(url));
+}
+
+function revokePendingBlobUrls(pendingRevokeRef) {
+  if (pendingRevokeRef.current) {
+    revokeBlobUrls(pendingRevokeRef.current.takeAll());
+    pendingRevokeRef.current = null;
+  }
+}
 
 const Frame = styled.iframe`
   min-height: 100%;
@@ -89,7 +101,7 @@ function resolveJSLinksInString(content, files) {
   return jsPreprocess(newContent, indexSrc);
 }
 
-function resolveScripts(sketchDoc, files) {
+function resolveScripts(sketchDoc, files, blobUrls) {
   const scriptsInHTML = sketchDoc.getElementsByTagName('script');
   const scriptsInHTMLArray = Array.prototype.slice.call(scriptsInHTML);
   scriptsInHTMLArray.forEach((script) => {
@@ -105,6 +117,7 @@ function resolveScripts(sketchDoc, files) {
           // in the future, when using y.js, could remake the blob for only the file(s)
           // that changed
           const blobUrl = createBlobUrl(resolvedFile);
+          blobUrls.add(blobUrl);
           script.setAttribute('src', blobUrl);
           const blobPath = blobUrl.split('/').pop();
           // objectUrls[blobUrl] = `${resolvedFile.filePath}${
@@ -180,15 +193,23 @@ function addLoopProtect(sketchDoc, indexSrc) {
   });
 }
 
-function injectLocalFiles(files, htmlFile, options) {
+function injectLocalFiles(files, htmlFile, options, blobUrls) {
   const { basePath, gridOutput, textOutput } = options;
   let scriptOffs = [];
   objectUrls = {};
   objectPaths = {};
-  const resolvedFiles = resolveJSAndCSSLinks(files);
+  const filesWithBlobUrls = files.map((file) => {
+    if (file.name.match(PLAINTEXT_FILE_REGEX)) {
+      const blobUrl = createBlobUrl(file);
+      blobUrls.add(blobUrl);
+      return { ...file, blobUrl };
+    }
+    return file;
+  });
+  const resolvedFiles = resolveJSAndCSSLinks(filesWithBlobUrls);
   const parser = new DOMParser();
   const sketchDoc = parser.parseFromString(htmlFile.content, 'text/html');
-  const indexFile = getHtmlFile(files);
+  const indexFile = getHtmlFile(filesWithBlobUrls);
   const indexSrc = indexFile?.content;
 
   const base = sketchDoc.createElement('base');
@@ -199,7 +220,7 @@ function injectLocalFiles(files, htmlFile, options) {
   resolvePathsForElementsWithAttribute('href', sketchDoc, resolvedFiles);
   // should also include background, data, poster, but these are used way less often
 
-  resolveScripts(sketchDoc, resolvedFiles);
+  resolveScripts(sketchDoc, resolvedFiles, blobUrls);
   resolveStyles(sketchDoc, resolvedFiles);
 
   if (textOutput || gridOutput) {
@@ -246,7 +267,12 @@ p5.prototype.registerMethod('afterSetup', p5.prototype.ensureAccessibleCanvas);`
 function EmbedFrame({ files, isPlaying, basePath, gridOutput, textOutput }) {
   const iframe = useRef();
   const htmlFile = useMemo(() => getHtmlFile(files), [files]);
-  const srcRef = useRef();
+  const blobUrlsRef = useRef(null);
+  const pendingRevokeRef = useRef(null);
+  const timeoutRef = useRef(null);
+  if (!blobUrlsRef.current) {
+    blobUrlsRef.current = createBlobUrlBatch();
+  }
 
   useEffect(() => {
     const unsubscribe = registerFrame(
@@ -260,32 +286,54 @@ function EmbedFrame({ files, isPlaying, basePath, gridOutput, textOutput }) {
 
   function renderSketch() {
     const doc = iframe.current;
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    revokePendingBlobUrls(pendingRevokeRef);
     if (isPlaying) {
-      const htmlDoc = injectLocalFiles(files, htmlFile, {
-        basePath,
-        gridOutput,
-        textOutput
-      });
+      const blobUrls = createBlobUrlBatch();
+      const htmlDoc = injectLocalFiles(
+        files,
+        htmlFile,
+        {
+          basePath,
+          gridOutput,
+          textOutput
+        },
+        blobUrls
+      );
       const generatedHtmlFile = {
         name: 'index.html',
         content: htmlDoc
       };
       const htmlUrl = createBlobUrl(generatedHtmlFile);
-      const toRevoke = srcRef.current;
-      srcRef.current = htmlUrl;
+      blobUrls.add(htmlUrl);
+      pendingRevokeRef.current = blobUrlsRef.current;
+      blobUrlsRef.current = blobUrls;
       // BRO FOR SOME REASON YOU HAVE TO DO THIS TO GET IT TO WORK ON SAFARI
-      setTimeout(() => {
+      timeoutRef.current = setTimeout(() => {
+        timeoutRef.current = null;
         doc.src = htmlUrl;
-        if (toRevoke) {
-          blobUtil.revokeObjectURL(toRevoke);
-        }
+        revokePendingBlobUrls(pendingRevokeRef);
       }, 0);
     } else {
       doc.src = '';
+      revokeBlobUrls(blobUrlsRef.current.takeAll());
     }
   }
 
   useEffect(renderSketch, [files, isPlaying]);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+      revokePendingBlobUrls(pendingRevokeRef);
+      revokeBlobUrls(blobUrlsRef.current.takeAll());
+    };
+  }, []);
   return (
     <Frame
       aria-label="Sketch Preview"

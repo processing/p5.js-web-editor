@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import blobUtil from 'blob-util';
 import mime from 'mime';
-import { PLAINTEXT_FILE_REGEX } from '../../../server/utils/fileUtils';
 
 // https://gist.github.com/fnky/7d044b94070a35e552f3c139cdf80213
 export function useSelectors(state, mapStateToSelectors) {
@@ -31,10 +30,6 @@ export function setFiles(files) {
 }
 
 export function createBlobUrl(file) {
-  if (file.blobUrl) {
-    blobUtil.revokeObjectURL(file.blobUrl);
-  }
-
   const mimeType = mime.getType(file.name) || 'text/plain';
 
   const fileBlob = blobUtil.createBlob([file.content], { type: mimeType });
@@ -42,20 +37,10 @@ export function createBlobUrl(file) {
   return blobURL;
 }
 
-export function createBlobUrls(state) {
-  return state.map((file) => {
-    if (file.name.match(PLAINTEXT_FILE_REGEX)) {
-      const blobUrl = createBlobUrl(file);
-      return { ...file, blobUrl };
-    }
-    return file;
-  });
-}
-
 export function filesReducer(state, action) {
   switch (action.type) {
     case 'SET_FILES':
-      return createBlobUrls(action.files);
+      return action.files;
     default:
       return state.map((file) => {
         file.children = sortedChildrenId(state, file.children);
