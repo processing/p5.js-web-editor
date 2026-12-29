@@ -1,6 +1,7 @@
 /**
  * @jest-environment jsdom
  */
+import { language } from '@codemirror/language';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { createNewFileState, getFileMode } from './fileState';
 
@@ -182,6 +183,83 @@ describe('createNewFileState - Settings', () => {
 
     expect(result.closeBracketsCpt.get(result.cmState).length).toBe(0);
   });
+});
+
+describe('createNewFileState - syntax highlighting', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it.each(['vert', 'frag', 'glsl', 'VERT', 'FRAG', 'GLSL'])(
+    'highlights GLSL in .%s files without shader completions',
+    (extension) => {
+      const view = mountFile(
+        `shader.${extension}`,
+        'uniform float time; // seconds\nconst float speed = 0.5;'
+      );
+      const { contentDOM, state } = view;
+
+      expect(contentDOM.querySelector('.cm-keyword')).toHaveTextContent(
+        'uniform'
+      );
+      expect(contentDOM.querySelector('.cm-variable')).toHaveTextContent(
+        'float'
+      );
+      expect(contentDOM.querySelector('.cm-number')).toHaveTextContent('0.5');
+      expect(contentDOM.querySelector('.cm-comment')).toHaveTextContent(
+        '// seconds'
+      );
+      expect(state.languageDataAt('autocomplete', 0)).toEqual([]);
+      view.destroy();
+    }
+  );
+
+  it('highlights GLSL precision declarations and qualifiers', () => {
+    const view = mountFile(
+      'shader.frag',
+      'precision mediump float;\nhighp float x;\nlowp float y;'
+    );
+    const keywords = view.contentDOM.querySelectorAll('.cm-keyword');
+    expect(Array.from(keywords, (node) => node.textContent)).toEqual([
+      'precision',
+      'mediump',
+      'highp',
+      'lowp'
+    ]);
+    view.destroy();
+  });
+
+  it.each(['model.stl', 'model.mtl', 'shader.frag.txt'])(
+    'leaves %s as plain text',
+    (filename) => {
+      const { cmState } = createNewFileState(filename, '', defaultSettings);
+      expect(cmState.facet(language)).toBeNull();
+    }
+  );
+
+  it.each([
+    ['sketch.js', 'const x = 1;', '.cm-keyword', 'const'],
+    ['style.css', 'body { color: red; }', '.cm-property', 'color'],
+    ['index.html', '<main></main>', '.cm-tag', 'main'],
+    ['data.xml', '<item/>', '.cm-tag', 'item'],
+    ['data.json', '{"x": 42}', '.cm-number', '42']
+  ])(
+    'keeps highlighting when switching back to %s',
+    (filename, doc, selector, token) => {
+      const view = mountFile(filename, doc);
+      const original = view.state;
+      const { cmState } = createNewFileState(
+        'shader.vert',
+        'uniform mat4 transform;',
+        defaultSettings
+      );
+      view.setState(cmState);
+      expect(view.state.facet(language).name).toBe('shader');
+      view.setState(original);
+      expect(view.contentDOM.querySelector(selector)).toHaveTextContent(token);
+      view.destroy();
+    }
+  );
 });
 
 describe('getFileMode', () => {
