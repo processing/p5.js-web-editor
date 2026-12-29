@@ -16,6 +16,7 @@ import {
   foldGutter,
   bracketMatching,
   indentOnInput,
+  StreamLanguage,
   syntaxHighlighting
 } from '@codemirror/language';
 import { autocompletion, closeBrackets } from '@codemirror/autocomplete';
@@ -31,6 +32,7 @@ import { css } from '@codemirror/lang-css';
 import { html } from '@codemirror/lang-html';
 import { json } from '@codemirror/lang-json';
 import { xml } from '@codemirror/lang-xml';
+import { shader } from '@codemirror/legacy-modes/mode/clike';
 import { emmetConfig } from '@emmetio/codemirror6-plugin';
 import { color as colorPicker } from '@connieye/codemirror-color-picker';
 
@@ -49,8 +51,21 @@ import {
   createFoldMarker
 } from './extensionCustomStyles';
 
-// ----- TODOS -----
-// - shader syntax highlighting
+// Use only the tokenizer so shaders don't enable completions or auto-indentation.
+const glsl = StreamLanguage.define({
+  name: shader.name,
+  startState: shader.startState,
+  token(stream, state) {
+    const style = shader.token(stream, state);
+    if (
+      style === 'variable' &&
+      /^(precision|mediump|highp|lowp)$/.test(stream.current())
+    ) {
+      return 'keyword';
+    }
+    return style;
+  }
+});
 
 /** Detects what mode the file is based on the name. */
 export function getFileMode(fileName) {
@@ -89,6 +104,10 @@ function getFileLanguage(fileName) {
       return xml;
     case 'application/json':
       return json;
+    case 'x-shader/x-fragment':
+      return () => glsl;
+    case 'x-shader/x-vertex':
+      return /\.vert$/i.test(fileName) ? () => glsl : null;
     default:
       return null;
   }
