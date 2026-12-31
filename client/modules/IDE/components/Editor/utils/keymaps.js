@@ -99,6 +99,10 @@ export const extraKeymaps = [
 
 export const emmetKeymaps = [{ key: 'Tab', run: expandAbbreviation }];
 
+const foldKeymapWithoutAltGrBindings = foldKeymap.filter(
+  ({ key }) => key !== 'Ctrl-Alt-[' && key !== 'Ctrl-Alt-]'
+);
+
 function createAutocompleteKeymap() {
   return [
     ...completionKeymap.filter((binding) => binding.key !== 'Ctrl-Space'),
@@ -184,6 +188,6 @@ export function buildKeymaps(mode, searchPanelCallback) {
     closeBracketsKeymap,
     defaultKeymap,
     historyKeymap,
-    foldKeymap
+    foldKeymapWithoutAltGrBindings
   ];
 }
