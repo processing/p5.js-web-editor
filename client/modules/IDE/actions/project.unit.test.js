@@ -147,3 +147,66 @@ describe('saveProject', () => {
     });
   });
 });
+
+describe('changeProjectName', () => {
+  let store;
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    if (store) {
+      store.clearActions();
+    }
+  });
+
+  it('updates saved time when renaming the currently open project', async () => {
+    const updatedAt = '2026-12-31T12:00:00.000Z';
+    store = mockStore(existingProjectState);
+    jest.spyOn(apiClient, 'put').mockResolvedValueOnce({
+      status: 200,
+      data: { id: 'project123', name: 'Renamed Sketch', updatedAt }
+    });
+
+    store.dispatch(
+      ProjectActions.changeProjectName('project123', 'Renamed Sketch')
+    );
+    await Promise.resolve();
+
+    const actions = store.getActions();
+    expect(actions).toContainEqual({
+      type: ActionTypes.RENAME_PROJECT,
+      payload: { id: 'project123', name: 'Renamed Sketch' }
+    });
+    expect(actions).toContainEqual({
+      type: ActionTypes.SET_PROJECT_NAME,
+      name: 'Renamed Sketch'
+    });
+    expect(actions).toContainEqual(
+      ProjectActions.setProjectSavedTime(updatedAt)
+    );
+  });
+
+  it('does not update open project state when renaming a different project', async () => {
+    store = mockStore(existingProjectState);
+    jest.spyOn(apiClient, 'put').mockResolvedValueOnce({
+      status: 200,
+      data: {
+        id: 'otherProject',
+        name: 'Other Sketch',
+        updatedAt: '2026-12-31T12:00:00.000Z'
+      }
+    });
+
+    store.dispatch(
+      ProjectActions.changeProjectName('otherProject', 'Other Sketch')
+    );
+    await Promise.resolve();
+
+    const actions = store.getActions();
+    expect(actions).toEqual([
+      {
+        type: ActionTypes.RENAME_PROJECT,
+        payload: { id: 'otherProject', name: 'Other Sketch' }
+      }
+    ]);
+  });
+});
