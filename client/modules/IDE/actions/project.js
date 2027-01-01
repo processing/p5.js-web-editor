@@ -391,6 +391,7 @@ export function changeProjectName(id, newName) {
               type: ActionTypes.SET_PROJECT_NAME,
               name: response.data.name
             });
+            dispatch(setProjectSavedTime(response.data.updatedAt));
           }
         }
       })
